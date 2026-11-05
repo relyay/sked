@@ -3,8 +3,10 @@
 Usage (needs Pillow): python3 tools/make_icons.py icon.png . [preview.png]
 
 The source is a square white glyph (any shading) on a flat background, with
-no alpha. iOS gets it as is (1024x1024, no alpha), the Linux app at
-512x512, the Windows app a multi-size .ico plus a 64px PNG for the title bar. Android gets an adaptive icon: the background color (sampled from the corners and written to
+no alpha. iOS gets it as is (1024x1024, no alpha; the system masks it). The
+desktop apps get it with rounded corners (transparent outside): the Linux app
+at 512x512, the Windows app as a multi-size .ico plus a 64px PNG for the title
+bar. Android gets an adaptive icon: the background color (sampled from the corners and written to
 values/colors.xml) plus the glyph on a transparent foreground layer, so
 launchers can mask it and Android 13+ can theme it. The optional third
 argument writes a preview under a circular launcher mask.
@@ -28,14 +30,26 @@ hex_bg = "%02X%02X%02X" % BG
 (root / "ios/AppResources").mkdir(parents=True, exist_ok=True)
 im.resize((1024, 1024), Image.LANCZOS).save(root / "ios/AppResources/AppIcon.png", optimize=True)
 
-# Desktop (hicolor 512x512, installed by `just linux-install`).
-(root / "desktop/data").mkdir(parents=True, exist_ok=True)
-im.resize((512, 512), Image.LANCZOS).save(root / "desktop/data/ru.sked.app.png", optimize=True)
 
-# Windows: exe/window icon and the title-bar image.
+def rounded(size, radius=0.2):
+    """The icon at `size` with rounded corners, antialiased by drawing the mask at 4x."""
+    big = im.resize((size * 4, size * 4), Image.LANCZOS).convert("RGBA")
+    mask = Image.new("L", big.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big.width - 1, big.height - 1), radius=round(big.width * radius), fill=255)
+    big.putalpha(mask)
+    return big.resize((size, size), Image.LANCZOS)
+
+
+# Linux (hicolor 512x512, installed by `just linux-install`).
+(root / "linux/data").mkdir(parents=True, exist_ok=True)
+rounded(512).save(root / "linux/data/ru.sked.app.png", optimize=True)
+
+# Windows: exe/window/installer icon and the title-bar image.
 (root / "windows/Sked/Assets").mkdir(parents=True, exist_ok=True)
-im.save(root / "windows/Sked/Assets/Sked.ico", sizes=[(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 256)])
-im.resize((64, 64), Image.LANCZOS).save(root / "windows/Sked/Assets/Sked.png", optimize=True)
+ico_sizes = (16, 20, 24, 32, 40, 48, 64, 256)
+ico = [rounded(n) for n in ico_sizes]
+ico[-1].save(root / "windows/Sked/Assets/Sked.ico", sizes=[(n, n) for n in ico_sizes], append_images=ico[:-1])
+rounded(64).save(root / "windows/Sked/Assets/Sked.png", optimize=True)
 
 # Every glyph pixel is white blended over BG: p = a*255 + (1-a)*bg, so the
 # alpha can be recovered exactly. Channels where the background is already

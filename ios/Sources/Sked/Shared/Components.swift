@@ -95,18 +95,6 @@ struct ErrorStateView: View {
     }
 }
 
-struct SubgroupBadge: View {
-    let subgroup: Int
-
-    var body: some View {
-        Text(L("subgroup.badge \(subgroup)"))
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .glassEffect(.regular.tint(subgroup == 1 ? .blue.opacity(0.3) : .purple.opacity(0.3)), in: .capsule)
-    }
-}
-
 /// One lesson in the day list.
 struct LessonRow: View {
     let lesson: Lesson

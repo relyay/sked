@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Sked.Core;
 
@@ -107,6 +108,7 @@ public sealed record GroupsResponse
     public List<GroupInfo> Groups { get; init; } = [];
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<Subgroup>))]
 public enum Subgroup { Unspecified = 0, First = 1, Second = 2 }
 
 public static class SubgroupExtensions
@@ -155,21 +157,31 @@ public sealed record ProfileDraft
     }
 }
 
+/// <summary>
+/// Source-generated (de)serializers: the Windows app is trimmed, which breaks
+/// reflection-based System.Text.Json. camelCase like the server; enums carry
+/// their own converters (<see cref="NoteKindConverter"/>, names for Subgroup).
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ScheduleResponse))]
+[JsonSerializable(typeof(GroupsResponse))]
+[JsonSerializable(typeof(Profile))]
+[JsonSerializable(typeof(CachedSchedule))]
+internal sealed partial class SkedJson : JsonSerializerContext;
+
 public static class Json
 {
-    /// <summary>camelCase like the server; enums other than <see cref="NoteKind"/> as names.</summary>
-    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        // Options converters win over [JsonConverter] on a type, so NoteKind's goes first.
-        Converters = { new NoteKindConverter(), new JsonStringEnumConverter() },
-    };
+    private static readonly SkedJson Indented = new(new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
+
+    private static JsonTypeInfo<T> Info<T>(JsonSerializerContext context) =>
+        (JsonTypeInfo<T>?)context.GetTypeInfo(typeof(T)) ?? throw new NotSupportedException($"{typeof(T)} is not in SkedJson");
 
     public static T? Parse<T>(string json)
     {
-        try { return JsonSerializer.Deserialize<T>(json, Options); }
+        try { return JsonSerializer.Deserialize(json, Info<T>(SkedJson.Default)); }
         catch (JsonException) { return default; }
     }
 
     public static string Write<T>(T value, bool indented = false) =>
-        JsonSerializer.Serialize(value, indented ? new JsonSerializerOptions(Options) { WriteIndented = true } : Options);
+        JsonSerializer.Serialize(value, Info<T>(indented ? Indented : SkedJson.Default));
 }

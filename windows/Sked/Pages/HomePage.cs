@@ -7,7 +7,7 @@ using static Sked.Core.Strings;
 namespace Sked.Pages;
 
 /// <summary>Home: greeting and the current / next class.</summary>
-internal sealed class HomePage : StatePage
+internal sealed partial class HomePage : StatePage
 {
     private readonly ScrollViewer _scroll;
     private readonly StackPanel _content;
@@ -59,7 +59,6 @@ internal sealed class HomePage : StatePage
             Ui.Text(T("home.nextLesson").ToUpperInvariant(), "SecondaryCaptionStyle"),
             Ui.Text(Format.Headline(lesson, lesson.BuildingOr(s.Day.Building)), "SubtitleTextBlockStyle"));
         if (lesson.Teacher is string teacher) body.Children.Add(Ui.Text(teacher, "SecondaryTextStyle"));
-        if (lesson.Subgroup is int sub) body.Children.Add(Ui.Text(Format.SubgroupName(SubgroupExtensions.SubgroupOf(sub)), "SecondaryTextStyle"));
         var statusText = Ui.Text(status, ongoing ? "SuccessStrongTextStyle" : "AccentStrongTextStyle");
         statusText.Margin = new Thickness(0, 4, 0, 0);
         body.Children.Add(statusText);

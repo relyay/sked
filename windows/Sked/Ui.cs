@@ -105,11 +105,23 @@ internal static class Ui
         return notes;
     }
 
-    private static StackPanel NoteLine(string glyph, string text)
+    private static Grid NoteLine(string glyph, string text)
     {
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        line.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
-        line.Children.Add(Text(text, "SecondaryTextStyle"));
+        // Icon and text centred on the same line; a StackPanel would top-align them.
+        var line = new Grid { ColumnSpacing = 8 };
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        line.Children.Add(new FontIcon
+        {
+            Glyph = glyph,
+            FontSize = 16,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+        });
+        var label = Text(text, "SecondaryTextStyle");
+        label.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(label, 1);
+        line.Children.Add(label);
         return line;
     }
 
@@ -176,6 +188,36 @@ internal static class Ui
         var button = new Button { Content = grid, Style = Style("RowButtonStyle") };
         button.Click += (_, _) => onClick();
         return button;
+    }
+
+    /// <summary>A selectable list row: text and, when selected, a checkmark.</summary>
+    public static Button ListRow(string text, bool selected, Action onClick)
+    {
+        var grid = new Grid { ColumnSpacing = 16 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        if (selected)
+        {
+            var check = new FontIcon { Glyph = "\uE73E", FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(check, 1);
+            grid.Children.Add(check);
+        }
+        var button = new Button { Content = grid, Style = Style("RowButtonStyle"), MinHeight = 44, Padding = new Thickness(16, 8, 16, 8) };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text);
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
+    private static bool _dialogOpen;
+
+    /// <summary>Shows a dialog unless one is already open (WinUI allows only one).</summary>
+    public static async Task<ContentDialogResult?> ShowDialogAsync(ContentDialog dialog)
+    {
+        if (_dialogOpen) return null;
+        _dialogOpen = true;
+        try { return await dialog.ShowAsync(); }
+        finally { _dialogOpen = false; }
     }
 
     /// <summary>A read-only row: title on the left, value on the right.</summary>

@@ -5,6 +5,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <!-- A trim-safe CsWinRT projection; the SDK default (.57) breaks when trimmed. -->
+    <WindowsSdkPackageVersion>10.0.22621.87</WindowsSdkPackageVersion>
     <RootNamespace>Sked</RootNamespace>
     <AssemblyName>Sked</AssemblyName>
     <Product>Sked</Product>
@@ -23,6 +25,24 @@
     <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <!-- Release is trimmed (System.Text.Json is source-generated in Sked.Core)
+       and carries no symbols: ~3x smaller than the plain self-contained build. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <!-- Trimmed WinUI needs CsWinRT-generated vtables for C# classes that derive
+         from WinUI types; those classes must be partial. -->
+    <CsWinRTAotOptimizerEnabled>true</CsWinRTAotOptimizerEnabled>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <!-- WinUI copies its own .mui strings for ~75 languages; the app is Russian
+       or English, so keep only those (Windows falls back to en-us). -->
+  <Target Name="PruneWinUILanguages" AfterTargets="Publish">
+    <ItemGroup>
+      <_SkedLanguageDir Include="$([System.IO.Directory]::GetDirectories('$(PublishDir)'))" />
+      <_SkedLanguageDir Remove="@(_SkedLanguageDir)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)%(Extension)', '^[a-z]{2,3}(-[A-Za-z]+)*$')) Or '%(Filename)%(Extension)' == 'ru-RU' Or '%(Filename)%(Extension)' == 'en-us' Or '%(Filename)%(Extension)' == 'en-US'" />
+    </ItemGroup>
+    <RemoveDir Directories="@(_SkedLanguageDir)" />
+  </Target>
   <ItemGroup>
     <Content Include="Assets\Sked.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Sked.png" CopyToOutputDirectory="PreserveNewest" />

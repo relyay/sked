@@ -1,4 +1,4 @@
-// Mirrors ios/Tests/SkedCoreTests, android/app/src/test and desktop/src/core/tests.rs
+// Mirrors ios/Tests/SkedCoreTests, android/app/src/test and linux/src/core/tests.rs
 // so all clients follow the same rules.
 
 using Sked.Core;

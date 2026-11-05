@@ -14,12 +14,12 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!-- No back button: there are no sub-screens (editing is inline, the
+             group picker is a dialog). The pane toggle shows on narrow windows. -->
         <TitleBar
             x:Name="AppTitleBar"
             Title="Sked"
-            IsBackButtonVisible="True"
-            IsBackButtonEnabled="False"
-            BackRequested="OnBackRequested"
+            IsBackButtonVisible="False"
             PaneToggleRequested="OnPaneToggleRequested">
             <TitleBar.IconSource>
                 <ImageIconSource x:Name="TitleIcon" />

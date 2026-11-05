@@ -88,9 +88,6 @@ private struct CurrentLessonCard: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            if let subgroup = s.lesson.subgroup {
-                SubgroupBadge(subgroup: subgroup)
-            }
             Text(status)
                 .font(.headline)
                 .foregroundStyle(tint ?? .accentColor)

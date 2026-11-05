@@ -11,25 +11,22 @@ using static Sked.Core.Strings;
 namespace Sked;
 
 /// <summary>
-/// Fluent shell: Mica, a custom title bar with the back button, and a
-/// NavigationView over Home, Schedule and Profile; onboarding replaces it
-/// until there is a profile.
+/// Fluent shell: Mica, a custom title bar and a NavigationView over Home,
+/// Schedule and Profile; onboarding replaces it until there is a profile.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
     private static AppState State => App.State;
 
-    private readonly Navigator _tabs = new();
-    private readonly Navigator _onboarding = new();
     private bool? _hadProfile;
 
     public MainWindow()
     {
         InitializeComponent();
 
+        // The WinUI TitleBar is 32 epx tall, as are the standard caption buttons.
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
         AppWindow.SetIcon(Path.Combine(assets, "Sked.ico"));
         TitleIcon.ImageSource = new BitmapImage(new Uri(Path.Combine(assets, "Sked.png")));
@@ -47,11 +44,6 @@ public sealed partial class MainWindow : Window
         ProfileItem.Content = T("tab.profile");
         StaleRetry.Content = T("action.retry");
 
-        TabHost.Content = _tabs.View;
-        OnboardingHost.Content = _onboarding.View;
-        _tabs.Changed += UpdateBackButton;
-        _onboarding.Changed += UpdateBackButton;
-
         State.Changed += OnStateChanged;
         OnStateChanged();
 
@@ -63,8 +55,6 @@ public sealed partial class MainWindow : Window
         timer.Tick += (_, _) => _ = State.RefreshAsync();
         timer.Start();
     }
-
-    private Navigator Active => OnboardingHost.Visibility == Visibility.Visible ? _onboarding : _tabs;
 
     private void OnStateChanged()
     {
@@ -78,15 +68,16 @@ public sealed partial class MainWindow : Window
             OnboardingHost.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
             if (has)
             {
-                _onboarding.Reset(new Grid());
-                if (ReferenceEquals(Nav.SelectedItem, HomeItem)) _tabs.Reset(new HomePage());
+                OnboardingHost.Content = null;
+                if (ReferenceEquals(Nav.SelectedItem, HomeItem)) TabHost.Content = new HomePage();
                 else Nav.SelectedItem = HomeItem;
             }
             else
             {
-                _onboarding.Reset(new OnboardingPage(_onboarding));
+                TabHost.Content = null;
+                OnboardingHost.Content = new OnboardingPage();
             }
-            UpdateBackButton();
+            UpdatePaneToggle();
         }
         UpdateStaleBar();
     }
@@ -105,29 +96,20 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        UIElement page = (args.SelectedItem as NavigationViewItem)?.Tag switch
+    private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) =>
+        TabHost.Content = (args.SelectedItem as NavigationViewItem)?.Tag switch
         {
             "schedule" => new SchedulePage(),
-            "profile" => new ProfilePage(_tabs),
+            "profile" => new ProfilePage(),
             _ => new HomePage(),
         };
-        _tabs.Reset(page);
-    }
 
-    private void OnNavDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args) =>
-        AppTitleBar.IsPaneToggleButtonVisible = args.DisplayMode == NavigationViewDisplayMode.Minimal && Nav.Visibility == Visibility.Visible;
+    private void OnNavDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args) => UpdatePaneToggle();
 
     private void OnPaneToggleRequested(TitleBar sender, object args) => Nav.IsPaneOpen = !Nav.IsPaneOpen;
 
-    private void OnBackRequested(TitleBar sender, object args) => Active.Pop();
-
-    private void UpdateBackButton()
-    {
-        AppTitleBar.IsBackButtonEnabled = Active.CanGoBack;
+    private void UpdatePaneToggle() =>
         AppTitleBar.IsPaneToggleButtonVisible = Nav.DisplayMode == NavigationViewDisplayMode.Minimal && Nav.Visibility == Visibility.Visible;
-    }
 
     private void OnStaleRetry(object sender, RoutedEventArgs e) => _ = State.RefreshAsync();
 

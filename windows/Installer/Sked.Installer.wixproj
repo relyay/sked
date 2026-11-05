@@ -1,0 +1,15 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- MSI from the published app: `just windows` publishes to PublishDir first.
+       WiX 5 (MS-RL); later versions add a maintenance-fee EULA. -->
+  <PropertyGroup>
+    <OutputName>Sked</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>ru-RU</Cultures>
+    <PublishDir Condition="'$(PublishDir)' == ''">obj\app\</PublishDir>
+    <DefineConstants>Version=$(Version);PublishDir=$(PublishDir)</DefineConstants>
+    <SuppressValidation>false</SuppressValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

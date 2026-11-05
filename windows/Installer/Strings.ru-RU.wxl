@@ -1,0 +1,4 @@
+<WixLocalization Culture="ru-RU" Codepage="1251" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="DowngradeError" Value="Уже установлена более новая версия Sked." />
+  <String Id="ShortcutDescription" Value="Расписание занятий ВКСИТ" />
+</WixLocalization>

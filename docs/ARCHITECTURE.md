@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────┐   HTTP/JSON (ETag, 304)   ┌──────────────────────────┐   conditional GET   ┌────────────────────┐
-│ iOS/Android/desktop/ │ ────────────────────────▶ │ skedd (Go)               │ ──────────────────▶ │ rasp.vksit.ru      │
+│ iOS/Android/desktop  │ ────────────────────────▶ │ skedd (Go)               │ ──────────────────▶ │ rasp.vksit.ru      │
 │  • profile (local)   │                           │  updater: 2-min tick     │   ETag / IMS /      │  npo.pdf, spo.pdf  │
 │  • snapshot cache    │ ◀──────────────────────── │  pdfx → parser → store   │   body sha256       └────────────────────┘
 │  • "next class"      │                           │  api: /health /schedule… │
@@ -77,7 +77,7 @@ android/             Gradle project (AGP 9, Compose, Material 3)
     data/            ApiClient (HttpURLConnection, retries, HttpResponseCache), Json (org.json), Storage
     ui/              AppViewModel, SkedApp (onboarding ↔ NavigationBar), Format, theme, components, screens
   app/src/test/      JUnit tests mirroring ios/Tests/SkedCoreTests
-desktop/             Rust, gtk4-rs + libadwaita
+linux/               Rust, gtk4-rs + libadwaita
   src/core/          Rust twin of SkedCore (models, ScheduleQuery, Moscow time) + tests
   src/api.rs         ureq client: retries, ETag/304, human errors
   src/state.rs       AppState (profile, schedule, stale banner), subscribers
@@ -86,7 +86,8 @@ desktop/             Rust, gtk4-rs + libadwaita
 windows/             C# / .NET 10, WinUI 3 (Windows App SDK), Sked.slnx
   Sked.Core/         C# twin of SkedCore (models, ScheduleQuery, Moscow time) + Api, Storage, AppState, Strings, Format
   Sked.Core.Tests/   MSTest suite mirroring the others (runs on Linux too)
-  Sked/              WinUI app: MainWindow (TitleBar + NavigationView + InfoBar), Navigator, Ui, Pages/
+  Sked/              WinUI app: MainWindow (TitleBar + NavigationView + InfoBar), Ui, Pages/
+  Installer/         WiX 5 MSI (Package.wxs) around the published app
 Caddyfile, compose.yaml  deployment (see below)
 ```
 
@@ -147,7 +148,7 @@ Status codes: `400` — invalid `building`/`date`; `404` — unknown building; `
 - `BuildConfig.SERVER_URL` is `https://rasp.relya.ru`. Debug builds can point at a local server (`-PskedServerUrl=http://10.0.2.2:1984` from the emulator); cleartext HTTP is allowed only in debug and only for `10.0.2.2`/`localhost`.
 - `just android` runs the unit tests and writes `dist/Sked.apk` (release with R8, signed with the debug key so it installs; use your own key to publish).
 
-## Desktop client: decisions
+## Linux client: decisions
 
 - GTK4 + libadwaita in Rust, following the GNOME HIG: view switcher in the header (bottom bar on narrow windows), boxed lists and preferences groups, `adw::Banner` for "Showing data from …", `adw::StatusPage` for errors, `adw::Dialog` for "Edit profile", `adw::AlertDialog` to confirm the reset, `adw::Avatar` with initials on the profile card.
 - Same rules and strings as the mobile clients; Russian when the system language is Russian, English otherwise (including the `C`/`C.UTF-8` locale).
@@ -156,9 +157,9 @@ Status codes: `400` — invalid `building`/`date`; `404` — unknown building; `
 
 ## Windows client: decisions
 
-- WinUI 3 in C# with Fluent controls only: Mica, the WinUI `TitleBar` with the back button, `NavigationView` (Home and Schedule, Profile in the footer; left pane → compact → minimal with the toggle in the title bar as the window narrows), `InfoBar` for "Showing data from …", `SelectorBar` for Day/Week, `ToggleButton` date chips, `RadioButtons` for the subgroup, `AutoSuggestBox` in the group picker, `PersonPicture` with initials on the profile card, `ContentDialog` to confirm the reset. Cards use the Settings-style card brushes.
+- WinUI 3 in C# with Fluent controls only: Mica, the WinUI `TitleBar`, `NavigationView` (Home and Schedule, Profile in the footer; left pane → compact → minimal with the toggle in the title bar as the window narrows), `InfoBar` for "Showing data from …", `SelectorBar` for Day/Week, `ToggleButton` date chips, `RadioButtons` for the subgroup, `PersonPicture` with initials on the profile card, an `Expander` under it for "Edit profile", the group picker (`AutoSuggestBox` + list by course) and the reset confirmation as `ContentDialog`s. No back button and no sub-screens. Cards use the Settings-style card brushes.
 - Same rules and strings as the other clients; Russian when the Windows display language is Russian, English otherwise.
-- Unpackaged and self-contained: `just windows` → `dist/Sked-windows-x64/Sked.exe`, copy the folder anywhere. Single instance: a second launch focuses the running window.
+- Unpackaged, self-contained and trimmed: `just windows` → `dist/Sked.msi` (~24 MB; installs per machine into Program Files with a Start menu shortcut, upgrades in place). Single instance: a second launch focuses the running window.
 - `https://rasp.relya.ru` by default, `SKED_SERVER_URL` for development; the cached ETag goes in `If-None-Match` and a 304 keeps the cache.
 
 ## Acceptance checklist
@@ -178,7 +179,7 @@ Status codes: `400` — invalid `building`/`date`; `404` — unknown building; `
 - [ ] Saving opens Home immediately.
 
 **Home**
-- [ ] "Next class" card as "Class N · subject · time · building, room" with a "starts in …" countdown that updates every minute.
+- [ ] "Next class" card as "Class N · subject · time · building, room" with a "starts in …" countdown that updates every minute; no subgroup on the card.
 - [ ] During a class it says "in progress"; after the last one, "No more classes today — take a rest 🎉".
 - [ ] Skeletons while loading; offline with a cache, a "Showing data from …" banner; without a cache, "Retry".
 

@@ -11,7 +11,7 @@ android/.kotlin/
 android/build/
 android/app/build/
 android/local.properties
-desktop/target/
+linux/target/
 windows/**/bin/
 windows/**/obj/
 windows/.vs/

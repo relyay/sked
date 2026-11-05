@@ -8,7 +8,7 @@ using static Sked.Core.Strings;
 namespace Sked.Pages;
 
 /// <summary>Schedule: a day with date chips, or the whole week.</summary>
-internal sealed class SchedulePage : StatePage
+internal sealed partial class SchedulePage : StatePage
 {
     private enum Mode { Day, Week }
 

@@ -44,8 +44,6 @@ import ru.sked.app.ui.components.StaleDataBanner
 import ru.sked.app.ui.countdown
 import ru.sked.app.ui.dateTime
 import ru.sked.app.ui.rememberNow
-import ru.sked.app.ui.subgroupName
-import ru.sked.app.core.Subgroup
 import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,8 +110,7 @@ private fun LessonCard(scheduled: ScheduledLesson, status: String, ongoing: Bool
     val lesson = scheduled.lesson
     val headline = headline(lesson, lesson.building(scheduled.day.building))
     val label = stringResource(R.string.home_next_lesson)
-    val subgroup = lesson.subgroup?.let { subgroupName(Subgroup.of(it)) }
-    val description = listOfNotNull(label, headline, lesson.teacher, subgroup, status).joinToString(", ")
+    val description = listOfNotNull(label, headline, lesson.teacher, status).joinToString(", ")
     ElevatedCard(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description },
         colors = if (ongoing) CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -123,7 +120,6 @@ private fun LessonCard(scheduled: ScheduledLesson, status: String, ongoing: Bool
             Text(label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(headline, style = MaterialTheme.typography.titleLarge)
             lesson.teacher?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            subgroup?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(4.dp))
             Text(status, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         }

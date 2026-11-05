@@ -7,11 +7,10 @@ using static Sked.Core.Strings;
 namespace Sked.Pages;
 
 /// <summary>First launch: full name → group → subgroup on a single page.</summary>
-internal sealed class OnboardingPage : UserControl
+internal sealed partial class OnboardingPage : UserControl
 {
     private static AppState State => App.State;
 
-    private readonly Navigator _nav;
     private readonly ProfileDraft _draft = new();
     private List<GroupInfo>? _groups;
     private ApiError? _groupsError;
@@ -20,9 +19,8 @@ internal sealed class OnboardingPage : UserControl
     private readonly ContentControl _groupHolder = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
     private readonly Button _save;
 
-    public OnboardingPage(Navigator nav)
+    public OnboardingPage()
     {
-        _nav = nav;
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
         VerticalContentAlignment = VerticalAlignment.Stretch;
 
@@ -91,13 +89,13 @@ internal sealed class OnboardingPage : UserControl
         }
         else
         {
-            var row = Ui.NavigationRow(_draft.Group ?? T("onboarding.choose"), null, () =>
-                _nav.Push(new GroupPickerPage(() => Task.FromResult<(List<GroupInfo>?, ApiError?)>((groups, null)), _draft.Group, info =>
-                {
-                    _draft.Group = info.Name;
-                    _nav.Pop();
-                    RenderGroup();
-                })));
+            var row = Ui.NavigationRow(_draft.Group ?? T("onboarding.choose"), null, async () =>
+            {
+                var info = await GroupPicker.PickAsync(XamlRoot, () => Task.FromResult<(List<GroupInfo>?, ApiError?)>((groups, null)), _draft.Group);
+                if (info is null) return;
+                _draft.Group = info.Name;
+                RenderGroup();
+            });
             AutomationProperties.SetAutomationId(row, "onboarding.group");
             _groupHolder.Content = row;
         }

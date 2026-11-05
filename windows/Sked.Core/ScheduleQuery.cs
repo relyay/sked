@@ -74,7 +74,7 @@ public abstract record CurrentLessonState
 
 /// <summary>
 /// Answers schedule questions for one group and subgroup. Mirrors SkedCore
-/// (iOS), ru.sked.app.core (Android) and desktop/src/core (Linux).
+/// (iOS), ru.sked.app.core (Android) and linux/src/core.
 /// </summary>
 public sealed class ScheduleQuery
 {

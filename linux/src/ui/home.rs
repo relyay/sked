@@ -7,7 +7,7 @@ use gtk::glib;
 use jiff::Timestamp;
 
 use super::widgets::{card, clear, label, scrolled_page};
-use crate::core::{CurrentLessonState, Lesson, ScheduledLesson, Subgroup};
+use crate::core::{CurrentLessonState, Lesson, ScheduledLesson};
 use crate::format;
 use crate::i18n::{t, tf};
 use crate::state::{AppState, ScheduleState};
@@ -85,9 +85,6 @@ fn lesson_card(s: &ScheduledLesson, status: String, ongoing: bool) -> gtk::Box {
     card.append(&label(&headline(lesson, lesson.building_or(s.day.building)), &["title-3"]));
     if let Some(teacher) = &lesson.teacher {
         card.append(&label(teacher, &["dim-label"]));
-    }
-    if let Some(sub) = lesson.subgroup {
-        card.append(&label(&format::subgroup_name(Subgroup::of(sub)), &["dim-label"]));
     }
     let status = label(&status, &["heading", if ongoing { "success" } else { "accent" }]);
     status.set_margin_top(4);
