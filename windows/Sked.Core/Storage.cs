@@ -4,9 +4,9 @@ namespace Sked.Core;
 public sealed record CachedSchedule
 {
     /// <summary>Unix milliseconds of the download.</summary>
-    public long FetchedAt { get; init; }
-    public string? ETag { get; init; }
-    public string Body { get; init; } = "";
+    public long FetchedAt { get; set; }
+    public string? ETag { get; set; }
+    public string Body { get; set; } = "";
 
     public ScheduleResponse? Response() => Json.Parse<ScheduleResponse>(Body);
 }

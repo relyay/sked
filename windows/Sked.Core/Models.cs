@@ -8,23 +8,23 @@ namespace Sked.Core;
 /// <summary>A pair (or a run of pairs merged into one cell) as served by <c>GET /schedule</c>.</summary>
 public sealed record Lesson
 {
-    public int Pair { get; init; }
+    public int Pair { get; set; }
     /// <summary>Building of this pair; a group may change buildings between days.</summary>
-    public int? Building { get; init; }
+    public int? Building { get; set; }
     /// <summary>Last pair of a cell that spans several pairs, e.g. an exam.</summary>
-    public int? PairTo { get; init; }
+    public int? PairTo { get; set; }
     /// <summary>"HH:mm", Europe/Moscow.</summary>
-    public string Start { get; init; } = "";
-    public string? End { get; init; }
-    public string Subject { get; init; } = "";
-    public string? Teacher { get; init; }
-    public string? Room { get; init; }
-    public bool IsRemote { get; init; }
+    public string Start { get; set; } = "";
+    public string? End { get; set; }
+    public string Subject { get; set; } = "";
+    public string? Teacher { get; set; }
+    public string? Room { get; set; }
+    public bool IsRemote { get; set; }
     /// <summary><c>null</c> means the whole group.</summary>
-    public int? Subgroup { get; init; }
-    public string? Note { get; init; }
+    public int? Subgroup { get; set; }
+    public string? Note { get; set; }
     /// <summary>Set when the PDF had no time for this pair and the server derived it.</summary>
-    public string? TimeSource { get; init; }
+    public string? TimeSource { get; set; }
 
     /// <summary>"2" or "1–6" for merged cells.</summary>
     [JsonIgnore]
@@ -63,49 +63,49 @@ internal sealed class NoteKindConverter : JsonConverter<NoteKind>
 
 public sealed record Note
 {
-    public NoteKind Kind { get; init; }
-    public string Text { get; init; } = "";
-    public string? Time { get; init; }
-    public string? EndTime { get; init; }
-    public int? Pair { get; init; }
-    public int? Subgroup { get; init; }
+    public NoteKind Kind { get; set; }
+    public string Text { get; set; } = "";
+    public string? Time { get; set; }
+    public string? EndTime { get; set; }
+    public int? Pair { get; set; }
+    public int? Subgroup { get; set; }
 }
 
 public sealed record GroupDay
 {
-    public string Group { get; init; } = "";
-    public List<Lesson> Lessons { get; init; } = [];
-    public List<Note> Notes { get; init; } = [];
+    public string Group { get; set; } = "";
+    public List<Lesson> Lessons { get; set; } = [];
+    public List<Note> Notes { get; set; } = [];
 }
 
 public sealed record Day
 {
     /// <summary>"YYYY-MM-DD".</summary>
-    public string Date { get; init; } = "";
-    public string? Weekday { get; init; }
-    public int Building { get; init; }
-    public List<GroupDay> Groups { get; init; } = [];
+    public string Date { get; set; } = "";
+    public string? Weekday { get; set; }
+    public int Building { get; set; }
+    public List<GroupDay> Groups { get; set; } = [];
 }
 
 public sealed record ScheduleResponse
 {
-    public string? Group { get; init; }
+    public string? Group { get; set; }
     /// <summary>RFC 3339 as sent by the server (Go, nanosecond precision); see <see cref="Moscow.ParseTimestamp"/>.</summary>
-    public string ParsedAt { get; init; } = "";
-    public List<Day> Days { get; init; } = [];
+    public string ParsedAt { get; set; } = "";
+    public List<Day> Days { get; set; } = [];
 }
 
 public sealed record GroupInfo
 {
-    public string Name { get; init; } = "";
-    public int Course { get; init; }
+    public string Name { get; set; } = "";
+    public int Course { get; set; }
     /// <summary>Buildings the group has classes in.</summary>
-    public List<int> Buildings { get; init; } = [];
+    public List<int> Buildings { get; set; } = [];
 }
 
 public sealed record GroupsResponse
 {
-    public List<GroupInfo> Groups { get; init; } = [];
+    public List<GroupInfo> Groups { get; set; } = [];
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Subgroup>))]
@@ -129,11 +129,11 @@ public static class SubgroupExtensions
 /// </summary>
 public sealed record Profile
 {
-    public string FullName { get; init; } = "";
-    public string Group { get; init; } = "";
+    public string FullName { get; set; } = "";
+    public string Group { get; set; } = "";
     /// <summary>Derived from the group number, e.g. "ИСП-324а" → 3.</summary>
-    public int Course { get; init; }
-    public Subgroup Subgroup { get; init; }
+    public int Course { get; set; }
+    public Subgroup Subgroup { get; set; }
 }
 
 public enum DraftProblem { EmptyName, NoGroup, UnknownGroup }
@@ -161,6 +161,9 @@ public sealed record ProfileDraft
 /// Source-generated (de)serializers: the Windows app is trimmed, which breaks
 /// reflection-based System.Text.Json. camelCase like the server; enums carry
 /// their own converters (<see cref="NoteKindConverter"/>, names for Subgroup).
+/// Model properties are <c>set</c>, not <c>init</c>: for init-only properties
+/// the generator assigns null to fields missing from the JSON (the server omits
+/// empty <c>notes</c>), overwriting the <c>[]</c> defaults.
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(ScheduleResponse))]

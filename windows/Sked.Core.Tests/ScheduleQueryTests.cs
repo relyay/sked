@@ -250,6 +250,23 @@ public sealed class ScheduleQueryTests
         Assert.AreEqual(1_792_746_649_316, Moscow.ParseTimestamp(r.ParsedAt)!.Value.ToUnixTimeMilliseconds());
     }
 
+    [TestMethod]
+    public void MissingFieldsKeepDefaults()
+    {
+        // The server omits empty "notes" (Go omitempty) and optional lesson fields.
+        const string json = """
+            {"parsedAt":"2026-10-23T12:10:49Z","days":[{"date":"2026-10-23","groups":[{"group":"СИС-126","lessons":[{"pair":1,"subject":"X"}]}]}]}
+            """;
+        var r = Json.Parse<ScheduleResponse>(json)!;
+        var group = r.Days[0].Groups[0];
+        Assert.IsNotNull(group.Notes);
+        Assert.HasCount(0, group.Notes);
+        Assert.AreEqual("", group.Lessons[0].Start);
+        var q = new ScheduleQuery(r.Days, "СИС-126", Subgroup.Unspecified);
+        Assert.IsNull(q.StartsAt(r.Days[0]));
+        Assert.HasCount(0, q.Lunches(r.Days[0]));
+    }
+
     private static readonly List<GroupInfo> Groups = [new GroupInfo { Name = "ИСП-225а", Course = 2, Buildings = [1, 2] }];
 
     [TestMethod]
