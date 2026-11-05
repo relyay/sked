@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────┐   HTTP/JSON (ETag, 304)   ┌──────────────────────────┐   conditional GET   ┌────────────────────┐
-│ iOS/Android/desktop  │ ────────────────────────▶ │ skedd (Go)               │ ──────────────────▶ │ rasp.vksit.ru      │
+│ iOS/Android/desktop/ │ ────────────────────────▶ │ skedd (Go)               │ ──────────────────▶ │ rasp.vksit.ru      │
 │  • profile (local)   │                           │  updater: 2-min tick     │   ETag / IMS /      │  npo.pdf, spo.pdf  │
 │  • snapshot cache    │ ◀──────────────────────── │  pdfx → parser → store   │   body sha256       └────────────────────┘
 │  • "next class"      │                           │  api: /health /schedule… │
@@ -83,6 +83,10 @@ desktop/             Rust, gtk4-rs + libadwaita
   src/state.rs       AppState (profile, schedule, stale banner), subscribers
   src/ui/            window (ViewSwitcher + Breakpoint), home, schedule, profile, onboarding
   data/              .desktop entry and 512px icon
+windows/             C# / .NET 10, WinUI 3 (Windows App SDK), Sked.slnx
+  Sked.Core/         C# twin of SkedCore (models, ScheduleQuery, Moscow time) + Api, Storage, AppState, Strings, Format
+  Sked.Core.Tests/   MSTest suite mirroring the others (runs on Linux too)
+  Sked/              WinUI app: MainWindow (TitleBar + NavigationView + InfoBar), Navigator, Ui, Pages/
 Caddyfile, compose.yaml  deployment (see below)
 ```
 
@@ -148,7 +152,14 @@ Status codes: `400` — invalid `building`/`date`; `404` — unknown building; `
 - GTK4 + libadwaita in Rust, following the GNOME HIG: view switcher in the header (bottom bar on narrow windows), boxed lists and preferences groups, `adw::Banner` for "Showing data from …", `adw::StatusPage` for errors, `adw::Dialog` for "Edit profile", `adw::AlertDialog` to confirm the reset, `adw::Avatar` with initials on the profile card.
 - Same rules and strings as the mobile clients; Russian when the system language is Russian, English otherwise (including the `C`/`C.UTF-8` locale).
 - `https://rasp.relya.ru` by default, `SKED_SERVER_URL` for development. The cached ETag is sent with `If-None-Match`; a 304 keeps the cached copy.
-- `just linux` → `dist/sked`; `just linux-install` → `~/.local/bin/sked`, menu entry and icon. `just all` builds iOS, Android and Linux.
+- `just linux` → `dist/sked`; `just linux-install` → `~/.local/bin/sked`, menu entry and icon. `just all` builds iOS, Android, Linux and Windows.
+
+## Windows client: decisions
+
+- WinUI 3 in C# with Fluent controls only: Mica, the WinUI `TitleBar` with the back button, `NavigationView` (Home and Schedule, Profile in the footer; left pane → compact → minimal with the toggle in the title bar as the window narrows), `InfoBar` for "Showing data from …", `SelectorBar` for Day/Week, `ToggleButton` date chips, `RadioButtons` for the subgroup, `AutoSuggestBox` in the group picker, `PersonPicture` with initials on the profile card, `ContentDialog` to confirm the reset. Cards use the Settings-style card brushes.
+- Same rules and strings as the other clients; Russian when the Windows display language is Russian, English otherwise.
+- Unpackaged and self-contained: `just windows` → `dist/Sked-windows-x64/Sked.exe`, copy the folder anywhere. Single instance: a second launch focuses the running window.
+- `https://rasp.relya.ru` by default, `SKED_SERVER_URL` for development; the cached ETag goes in `If-None-Match` and a 304 keeps the cache.
 
 ## Acceptance checklist
 

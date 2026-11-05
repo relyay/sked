@@ -12,3 +12,6 @@ android/build/
 android/app/build/
 android/local.properties
 desktop/target/
+windows/**/bin/
+windows/**/obj/
+windows/.vs/

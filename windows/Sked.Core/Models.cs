@@ -1,0 +1,175 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Sked.Core;
+
+/// <summary>A pair (or a run of pairs merged into one cell) as served by <c>GET /schedule</c>.</summary>
+public sealed record Lesson
+{
+    public int Pair { get; init; }
+    /// <summary>Building of this pair; a group may change buildings between days.</summary>
+    public int? Building { get; init; }
+    /// <summary>Last pair of a cell that spans several pairs, e.g. an exam.</summary>
+    public int? PairTo { get; init; }
+    /// <summary>"HH:mm", Europe/Moscow.</summary>
+    public string Start { get; init; } = "";
+    public string? End { get; init; }
+    public string Subject { get; init; } = "";
+    public string? Teacher { get; init; }
+    public string? Room { get; init; }
+    public bool IsRemote { get; init; }
+    /// <summary><c>null</c> means the whole group.</summary>
+    public int? Subgroup { get; init; }
+    public string? Note { get; init; }
+    /// <summary>Set when the PDF had no time for this pair and the server derived it.</summary>
+    public string? TimeSource { get; init; }
+
+    /// <summary>"2" or "1–6" for merged cells.</summary>
+    [JsonIgnore]
+    public string PairLabel => PairTo is int to && to != Pair
+        ? $"{Pair}–{to}"
+        : Pair.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The lesson's building, or <paramref name="fallback"/> when the server sent none (or 0).</summary>
+    public int BuildingOr(int fallback) => Building is int b && b > 0 ? b : fallback;
+}
+
+[JsonConverter(typeof(NoteKindConverter))]
+public enum NoteKind { Other, StartsAt, Lunch }
+
+/// <summary>Unknown kinds from a newer server degrade to <see cref="NoteKind.Other"/>.</summary>
+internal sealed class NoteKindConverter : JsonConverter<NoteKind>
+{
+    public override NoteKind Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        reader.TokenType == JsonTokenType.String
+            ? reader.GetString() switch
+            {
+                "startsAt" => NoteKind.StartsAt,
+                "lunch" => NoteKind.Lunch,
+                _ => NoteKind.Other,
+            }
+            : NoteKind.Other;
+
+    public override void Write(Utf8JsonWriter writer, NoteKind value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value switch
+        {
+            NoteKind.StartsAt => "startsAt",
+            NoteKind.Lunch => "lunch",
+            _ => "other",
+        });
+}
+
+public sealed record Note
+{
+    public NoteKind Kind { get; init; }
+    public string Text { get; init; } = "";
+    public string? Time { get; init; }
+    public string? EndTime { get; init; }
+    public int? Pair { get; init; }
+    public int? Subgroup { get; init; }
+}
+
+public sealed record GroupDay
+{
+    public string Group { get; init; } = "";
+    public List<Lesson> Lessons { get; init; } = [];
+    public List<Note> Notes { get; init; } = [];
+}
+
+public sealed record Day
+{
+    /// <summary>"YYYY-MM-DD".</summary>
+    public string Date { get; init; } = "";
+    public string? Weekday { get; init; }
+    public int Building { get; init; }
+    public List<GroupDay> Groups { get; init; } = [];
+}
+
+public sealed record ScheduleResponse
+{
+    public string? Group { get; init; }
+    /// <summary>RFC 3339 as sent by the server (Go, nanosecond precision); see <see cref="Moscow.ParseTimestamp"/>.</summary>
+    public string ParsedAt { get; init; } = "";
+    public List<Day> Days { get; init; } = [];
+}
+
+public sealed record GroupInfo
+{
+    public string Name { get; init; } = "";
+    public int Course { get; init; }
+    /// <summary>Buildings the group has classes in.</summary>
+    public List<int> Buildings { get; init; } = [];
+}
+
+public sealed record GroupsResponse
+{
+    public List<GroupInfo> Groups { get; init; } = [];
+}
+
+public enum Subgroup { Unspecified = 0, First = 1, Second = 2 }
+
+public static class SubgroupExtensions
+{
+    public static int Number(this Subgroup subgroup) => (int)subgroup;
+
+    public static Subgroup SubgroupOf(int number) => number switch
+    {
+        1 => Subgroup.First,
+        2 => Subgroup.Second,
+        _ => Subgroup.Unspecified,
+    };
+}
+
+/// <summary>
+/// The student's profile. Stored only on this computer. There is no building:
+/// groups move between buildings from day to day, so it comes with each pair.
+/// </summary>
+public sealed record Profile
+{
+    public string FullName { get; init; } = "";
+    public string Group { get; init; } = "";
+    /// <summary>Derived from the group number, e.g. "ИСП-324а" → 3.</summary>
+    public int Course { get; init; }
+    public Subgroup Subgroup { get; init; }
+}
+
+public enum DraftProblem { EmptyName, NoGroup, UnknownGroup }
+
+/// <summary>Onboarding input before it becomes a <see cref="Profile"/>.</summary>
+public sealed record ProfileDraft
+{
+    public string FullName { get; set; } = "";
+    public string? Group { get; set; }
+    public Subgroup Subgroup { get; set; }
+
+    /// <summary>Validates against the group list the server returned.</summary>
+    public (Profile? Profile, DraftProblem? Problem) Validate(IReadOnlyList<GroupInfo> groups)
+    {
+        var name = FullName.Trim();
+        if (name.Length == 0) return (null, DraftProblem.EmptyName);
+        if (Group is not string group) return (null, DraftProblem.NoGroup);
+        var info = groups.FirstOrDefault(g => g.Name == group);
+        if (info is null) return (null, DraftProblem.UnknownGroup);
+        return (new Profile { FullName = name, Group = group, Course = info.Course, Subgroup = Subgroup }, null);
+    }
+}
+
+public static class Json
+{
+    /// <summary>camelCase like the server; enums other than <see cref="NoteKind"/> as names.</summary>
+    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        // Options converters win over [JsonConverter] on a type, so NoteKind's goes first.
+        Converters = { new NoteKindConverter(), new JsonStringEnumConverter() },
+    };
+
+    public static T? Parse<T>(string json)
+    {
+        try { return JsonSerializer.Deserialize<T>(json, Options); }
+        catch (JsonException) { return default; }
+    }
+
+    public static string Write<T>(T value, bool indented = false) =>
+        JsonSerializer.Serialize(value, indented ? new JsonSerializerOptions(Options) { WriteIndented = true } : Options);
+}

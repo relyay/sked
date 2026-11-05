@@ -1,0 +1,9 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="ARM64" />
+  </Configurations>
+  <Project Path="Sked.Core/Sked.Core.csproj" />
+  <Project Path="Sked.Core.Tests/Sked.Core.Tests.csproj" />
+  <Project Path="Sked/Sked.csproj" />
+</Solution>
