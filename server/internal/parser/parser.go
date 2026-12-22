@@ -25,7 +25,7 @@ import (
 // Version identifies the parser's output shape. Bump it whenever parsing
 // changes what a snapshot contains: stored snapshots with another version
 // are re-parsed even if the PDF is unchanged.
-const Version = 5
+const Version = 6
 
 // Result is the parse outcome for one PDF.
 type Result struct {
@@ -181,7 +181,7 @@ type band struct {
 func (p *page) parseBlock(label pdfx.Run, bottom float64) []schedule.GroupDay {
 	var names []pdfx.Run
 	for _, r := range p.Runs {
-		if math.Abs(r.Y-label.Y) < 3 && r.X > label.X+30 && strings.Contains(r.Text, "-") {
+		if math.Abs(r.Y-label.Y) < 3 && r.X > label.X && strings.Contains(r.Text, "-") {
 			names = append(names, r)
 		}
 	}
@@ -257,6 +257,7 @@ func (p *page) parseFooter(bands []band, cols []column, bottom float64, out []sc
 func (p *page) bands(top, bottom, groupsX float64) []band {
 	var digits, times []pdfx.Run
 	minX := math.Inf(1)
+	firstY, lastY := math.Inf(1), math.Inf(-1)
 	for _, r := range p.Runs {
 		if r.Y <= top || r.Y >= bottom || r.X >= groupsX {
 			continue
@@ -264,14 +265,21 @@ func (p *page) bands(top, bottom, groupsX float64) []band {
 		if digitsRe.MatchString(r.Text) {
 			digits = append(digits, r)
 			minX = math.Min(minX, r.X)
+			firstY, lastY = min(firstY, r.Y), max(lastY, r.Y)
 		} else if pairTimeRe.MatchString(r.Text) {
 			times = append(times, r)
 		}
 	}
+	if len(digits) == 0 {
+		return nil
+	}
+	// Two-digit lesson numbers start farther left than single digits. Use
+	// the border over the numbered rows only, excluding blank page margins.
+	pairRight := p.borderRightOf(minX, firstY, lastY, minX+8)
 	var pairs []pdfx.Run
 	for _, r := range digits {
 		// The second digit column holds lesson ("урок") numbers.
-		if r.X < minX+8 {
+		if r.X < pairRight {
 			pairs = append(pairs, r)
 		}
 	}

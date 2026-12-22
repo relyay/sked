@@ -11,10 +11,18 @@ import (
 	"github.com/relya/sked/server/internal/schedule"
 )
 
+const (
+	roomPattern    = `\d{1,3}[а-яa-z]?/\d|[А-ЯЁA-Z]{1,3}/\d|\d{1,3}\s*цех|\d{1,3}`
+	teacherPattern = `[А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.?`
+)
+
 var (
-	roomRe     = regexp.MustCompile(`^(?:ауд\.?\s*)?(\d{1,3}[а-яa-z]?/\d|[А-ЯЁA-Z]{1,3}/\d|\d{1,3}\s*цех|\d{1,3})$`)
-	remoteRe   = regexp.MustCompile(`^(?i)(?:Д|\(Д\)|дистант)$`)
-	teacherRe  = regexp.MustCompile(`^([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?\s+[А-ЯЁ]\.\s?[А-ЯЁ]\.?)[,.]?\s*(.*)$`)
+	roomRe    = regexp.MustCompile(`^(?:ауд\.?\s*)?(` + roomPattern + `)$`)
+	remoteRe  = regexp.MustCompile(`^(?i)(?:Д|\(Д\)|дистант)$`)
+	teacherRe = regexp.MustCompile(`^(` + teacherPattern + `)[,.]?\s*(.*)$`)
+	// Excel wraps the entire exam cell as prose, sometimes splitting even
+	// a surname from the initials. Match only a complete trailing block.
+	examRe     = regexp.MustCompile(`^(.+?) ((?:` + teacherPattern + `)(?:, ` + teacherPattern + `)*) [сС] (\d{1,2}:\d{2}) (?:ауд\.?\s*)?(` + roomPattern + `)\.?$`)
 	lunchRe    = regexp.MustCompile(`^Обед\s*(?:с\s*)?(\d{1,2}:\d{2})\s*(?:-|–|до)?\s*(\d{1,2}:\d{2})?$`)
 	startsAtRe = regexp.MustCompile(`^Занятия начинаются\s+с\s*(\d{1,2}:\d{2})?$`)
 	clockRe    = regexp.MustCompile(`^(?:до\s+)?\d{1,2}:\d{2}$`)
@@ -38,6 +46,10 @@ func interpretCell(runs []pdfx.Run) cellContent {
 		return cmp.Compare(a.X, b.X)
 	})
 	texts := joinFragments(runs)
+
+	if m := examRe.FindStringSubmatch(strings.Join(texts, " ")); m != nil {
+		return cellContent{subject: m[1], teacher: m[2], note: "с " + m[3], room: m[4]}
+	}
 
 	var c cellContent
 	var subjects, teachers []string
@@ -99,6 +111,12 @@ func joinFragments(runs []pdfx.Run) []string {
 		if annotation && len(out) > 0 && isContinuation(t) {
 			out[len(out)-1] += " " + t
 			out[len(out)-1] = strings.ReplaceAll(out[len(out)-1], "- ", "-")
+			continue
+		}
+		// A narrow column can leave the last letter of a word on the next line.
+		if len(out) > 0 && ((out[len(out)-1] == "Консультаци" && strings.HasPrefix(t, "я ")) ||
+			(strings.HasSuffix(out[len(out)-1], "инфокоммуникационны") && strings.HasPrefix(t, "х "))) {
+			out[len(out)-1] += t
 			continue
 		}
 		annotation = strings.HasPrefix(t, "Обед") || strings.HasPrefix(t, "Занятия начинаются") || strings.HasPrefix(t, "Собрание")

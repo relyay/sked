@@ -2,6 +2,7 @@ package parser
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -153,7 +154,7 @@ func TestParseNPO(t *testing.T) {
 }
 
 func TestNoUnrecognisedCells(t *testing.T) {
-	for _, name := range []string{"npo.pdf", "spo.pdf", "npo-2026-10-26.pdf", "spo-2026-10-26.pdf"} {
+	for _, name := range []string{"npo.pdf", "spo.pdf", "npo-2026-10-26.pdf", "spo-2026-10-26.pdf", "spo-2026-12-21.pdf", "npo-2026-12-21.pdf"} {
 		res := parseFile(t, name)
 		for _, w := range res.Warnings {
 			// Missing bell times on remote Saturdays are expected.
@@ -230,5 +231,78 @@ func TestShortenedDay(t *testing.T) {
 	spo := parseFile(t, "spo-2026-10-26.pdf")
 	if l := lesson(t, groupDay(t, spo, "2026-10-29", "ДО-324"), 5, 0); l.Start != "15:40" || l.End != "17:10" {
 		t.Errorf("spo pair 5 = %s–%s, want 15:40–17:10", l.Start, l.End)
+	}
+}
+
+func TestPairColumnExcludesTwoDigitLessonNumbers(t *testing.T) {
+	res := parseFile(t, "spo-2026-12-21.pdf")
+	g := groupDay(t, res, "2026-12-23", "СИС-126")
+	want := []schedule.Lesson{
+		{Pair: 4, Building: 1, Start: "13:50", End: "15:20", Subject: "История", Teacher: "Шарова О.С.", Room: "16/1"},
+		{Pair: 5, Building: 1, Start: "15:40", End: "17:10", Subject: "Инд. проект", Teacher: "Семчук М.Н.", Room: "118/1"},
+		{Pair: 6, Building: 1, Start: "17:20", End: "18:50", Subject: "Инд. проект", Teacher: "Семчук М.Н.", Room: "118/1"},
+	}
+	if !slices.Equal(g.Lessons, want) {
+		t.Errorf("СИС-126 lessons = %+v, want %+v", g.Lessons, want)
+	}
+
+	// A duplicate row also used to split this merged exam cell.
+	exam := groupDay(t, res, "2026-12-24", "ИКС-324")
+	if len(exam.Lessons) != 1 || exam.Lessons[0].Pair != 1 || exam.Lessons[0].PairTo != 6 || exam.Lessons[0].Room != "113/1" {
+		t.Errorf("ИКС-324 exam = %+v", exam.Lessons)
+	}
+}
+
+func TestDecemberSchedule(t *testing.T) {
+	spo := parseFile(t, "spo-2026-12-21.pdf")
+	npo := parseFile(t, "npo-2026-12-21.pdf")
+	// The same 44 groups move between buildings each day. The first
+	// column of each block is less than 30 points from the header label.
+	for i, date := range []string{"2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"} {
+		seen := map[string]bool{}
+		for _, res := range []Result{spo, npo} {
+			if len(res.Days) != 4 || res.Days[i].Date != date {
+				t.Fatalf("building %d: missing date %s", res.Building, date)
+			}
+			for _, g := range res.Days[i].Groups {
+				if seen[g.Group] || len(g.Lessons) == 0 {
+					t.Errorf("%s %s: duplicate or empty group", date, g.Group)
+				}
+				seen[g.Group] = true
+				var occupied [7][3]bool
+				for _, l := range g.Lessons {
+					last := l.PairTo
+					if last == 0 {
+						last = l.Pair
+					}
+					if l.Pair < 1 || last < l.Pair || last > 6 || l.Start == "" || l.Start >= l.End {
+						t.Fatalf("%s %s: invalid lesson %+v", date, g.Group, l)
+					}
+					for p := l.Pair; p <= last; p++ {
+						for _, sub := range []schedule.Subgroup{1, 2} {
+							if l.Subgroup != 0 && l.Subgroup != sub {
+								continue
+							}
+							if occupied[p][sub] {
+								t.Errorf("%s %s: overlap at pair %d subgroup %d", date, g.Group, p, sub)
+							}
+							occupied[p][sub] = true
+						}
+					}
+					if strings.HasPrefix(l.Subject, "Экзамен") && (l.Teacher == "" || l.Room == "" || strings.Contains(l.Subject, "ауд.")) {
+						t.Errorf("%s %s: incomplete exam %+v", date, g.Group, l)
+					}
+				}
+			}
+		}
+		if len(seen) != 44 {
+			t.Errorf("%s: got %d groups, want 44", date, len(seen))
+		}
+	}
+
+	exam := lesson(t, groupDay(t, spo, "2026-12-23", "ИКС-423"), 1, 0)
+	if exam.Teacher != "Коваленко В.С., Соколов Д.В." || exam.Room != "111/1" || exam.Note != "с 15:40" ||
+		exam.Subject != `Экзамен ПМ.02 "Техническая эксплуатация инфокоммуникационных систем"` {
+		t.Errorf("wrapped exam = %+v", exam)
 	}
 }
