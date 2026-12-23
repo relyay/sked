@@ -1,0 +1,60 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eff4fb, #0d1421);
+  --card: light-dark(white, #182233);
+  --ink: light-dark(#132847, #f1f5ff);
+  --muted: light-dark(#516581, #afc0da);
+  --accent: light-dark(#0656db, #8cbaff);
+  --line: light-dark(#dce5f2, #33435b);
+  font: 16px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, fieldset { margin: 0 }
+main { width: min(740px, 92%); margin: 0 auto 48px; overflow-wrap: anywhere }
+main:has(form:not([hidden])) { max-width: 470px }
+header, .toolbar, .segments, nav, #actions:not([hidden]) { display: flex; align-items: center; gap: 10px }
+header { padding: clamp(20px, 5vh, 56px) 0 24px; font-size: 24px }
+#edit, #reset, #today { margin-left: auto }
+form, article { background: var(--card); border-radius: 22px; box-shadow: 0 5px 22px #14316a09 }
+form { padding: clamp(20px, 5vw, 36px) }
+h1 { font-size: clamp(24px, 5vw, 30px); line-height: 1.2; letter-spacing: -.03em }
+h2 { font-size: 20px }
+p, small { color: var(--muted) }
+p:not(:empty) { margin-top: 8px }
+small { display: block; margin-top: 16px }
+form > label, fieldset { display: block; font-weight: 600; margin-top: 22px; padding: 0; border: 0; min-width: 0 }
+legend { padding: 0 }
+button, input, select { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 12px }
+input:not([type=radio]), select, .primary { display: block; width: 100%; padding: 13px; margin-top: 7px; background: var(--card); font-weight: 400 }
+button, .segments label { cursor: pointer; font-size: 15px; font-weight: 600; background: var(--card); color: var(--accent); padding: 10px 14px }
+button:hover { border-color: var(--accent) }
+button:disabled { opacity: .6; cursor: wait }
+.segments { margin-top: 7px; background: var(--bg); padding: 4px; border-radius: 14px; gap: 4px }
+.segments label { position: relative; flex: 1; text-align: center; border-radius: 10px; background: transparent; color: var(--muted) }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.segments label:has(:focus-visible) { outline: 2px solid var(--accent) }
+.segments label:has(:checked) { background: var(--card); color: var(--accent); box-shadow: 0 1px 5px #14316a15 }
+.primary, nav [aria-pressed=true] { background: #075bea; color: white; border-color: transparent }
+.primary { margin-top: 26px; font-weight: 650 }
+.primary:hover { background: #004ac8 }
+#actions, .toolbar { margin-top: 24px }
+#actions button { padding: 9px; border: none }
+#reset, #error { color: light-dark(#bc293e, #ff8998) }
+#refresh svg { display: block }
+nav { overflow-x: auto; padding: 14px 0; scrollbar-width: thin }
+nav button { min-width: 60px; padding: 8px; color: var(--muted) }
+nav b { display: block; font-size: 21px }
+h3 { margin: 8px 0 15px; text-transform: capitalize }
+article { display: grid; grid-template-columns: 80px 1fr; gap: 16px; padding: 18px; margin-bottom: 12px; border: 1px solid transparent }
+article.current { border-color: var(--accent) }
+article div:first-child { border-right: 1px solid var(--line); font-variant-numeric: tabular-nums }
+article b { display: block; font-size: 18px }
+article small { margin: 0 0 4px; color: var(--accent); font-weight: 600 }
+#list > p { padding: 5px 0 12px }
+@media (max-width: 450px) {
+  article { grid-template-columns: 65px 1fr; gap: 12px; padding: 14px }
+  .toolbar { gap: 5px }
+  .toolbar button { padding: 10px }
+}

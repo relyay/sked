@@ -88,6 +88,7 @@ windows/             C# / .NET 10, WinUI 3 (Windows App SDK), Sked.slnx
   Sked.Core.Tests/   MSTest suite mirroring the others (runs on Linux too)
   Sked/              WinUI app: MainWindow (TitleBar + NavigationView + InfoBar), Ui, Pages/
   Installer/         WiX 5 MSI (Package.wxs) around the published app
+server/internal/api/web  browser client embedded in skedd
 Caddyfile, compose.yaml  deployment (see below)
 ```
 
@@ -221,6 +222,17 @@ xtool dev                      # build and install on a connected iPhone
 ```
 
 Env: `SKED_ADDR`, `SKED_DATA`, `SKED_NPO_URL`, `SKED_SPO_URL`, `SKED_DEBUG`.
+
+## Browser client
+
+The Go binary embeds the HTML, CSS, JavaScript and icon. Rebuild skedd to
+publish changes. Caddy already proxies `/` and `/web/*` to skedd.
+The browser reads `/groups` and requests `/schedule?group=…`. It stores
+the profile in localStorage under `sked.profile.v1` on this origin.
+The student's full name and subgroup stay on the device. Subgroup 0
+shows all lessons. Editing or deleting the profile updates other open
+tabs on the same origin. On a shared computer, delete the profile
+before leaving.
 
 ## Deployment
 

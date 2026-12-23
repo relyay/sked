@@ -294,3 +294,24 @@ func TestOverrideWins(t *testing.T) {
 		t.Errorf("override not applied: %+v", l)
 	}
 }
+
+func TestBrowserRoutes(t *testing.T) {
+	handler := (&Server{Log: slog.Default()}).Handler()
+	for path, contentType := range map[string]string{
+		"/":              "text/html",
+		"/web/style.css": "text/css",
+		"/web/app.js":    "javascript",
+		"/web/icon.png":  "image/png",
+	} {
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != http.StatusOK || !strings.Contains(w.Header().Get("Content-Type"), contentType) || w.Body.Len() == 0 {
+			t.Errorf("%s: status %d, type %q, bytes %d", path, w.Code, w.Header().Get("Content-Type"), w.Body.Len())
+		}
+	}
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest("GET", "/unknown", nil))
+	if w.Code != http.StatusNotFound {
+		t.Errorf("unknown route returned %d", w.Code)
+	}
+}

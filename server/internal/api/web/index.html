@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sked · Расписание ВКСиТ</title>
+  <link rel="icon" href="/web/icon.png">
+  <link rel="stylesheet" href="/web/style.css">
+  <script defer src="/web/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/web/icon.png" width="42" height="42" alt="">
+      <strong>Sked</strong>
+      <button id="edit" hidden>Профиль</button>
+    </header>
+    <noscript>Чтобы открыть расписание, включите JavaScript.</noscript>
+    <form hidden>
+      <h1>Ваше расписание</h1>
+      <p>Выберите группу и подгруппу ВКСиТ, чтобы видеть свои пары.</p>
+      <label>ФИО
+        <input id="fullname" required pattern=".*\S.*" maxlength="150" autocomplete="name" placeholder="Иванов Иван Иванович">
+      </label>
+      <label>Группа
+        <select id="group" required><option value="">Загрузка…</option></select>
+      </label>
+      <button type="button" id="retry" hidden>Загрузить группы снова</button>
+      <fieldset>
+        <legend>Подгруппа</legend>
+        <div class="segments">
+          <label><input type="radio" name="sub" value="0" checked>Все</label>
+          <label><input type="radio" name="sub" value="1">1-я</label>
+          <label><input type="radio" name="sub" value="2">2-я</label>
+        </div>
+      </fieldset>
+      <button class="primary" id="save">Открыть расписание</button>
+      <small>Профиль хранится только в этом браузере. Для загрузки расписания на сервер передаётся только группа.</small>
+      <div id="actions" hidden>
+        <button type="button" id="cancel">Отмена</button>
+        <button type="button" id="reset">Удалить профиль</button>
+      </div>
+    </form>
+    <section hidden>
+      <h1 id="student"></h1>
+      <p id="details"></p>
+      <div class="toolbar">
+        <h2>Расписание</h2>
+        <button id="today">Сегодня</button>
+        <button id="refresh" aria-label="Обновить расписание" title="Обновить расписание">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4v6h-6M21 10a9 9 0 1 0-1 7"/></svg>
+        </button>
+      </div>
+      <p id="status" role="status"></p>
+      <nav aria-label="Дни расписания"></nav>
+      <h3 id="date"></h3>
+      <div id="list"></div>
+      <small>Время московское</small>
+    </section>
+    <p id="error" role="alert"></p>
+  </main>
+</body>
+</html>

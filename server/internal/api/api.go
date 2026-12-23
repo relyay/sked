@@ -1,9 +1,10 @@
-// Package api serves the schedule over HTTP as JSON.
+// Package api serves the schedule as JSON and as a browser app.
 package api
 
 import (
 	"cmp"
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"log/slog"
@@ -17,6 +18,9 @@ import (
 	"github.com/relya/sked/server/internal/store"
 	"github.com/relya/sked/server/internal/updater"
 )
+
+//go:embed web
+var web embed.FS
 
 // Server holds the HTTP handlers.
 type Server struct {
@@ -33,6 +37,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /buildings", s.buildings)
 	mux.HandleFunc("GET /schedule", s.schedule)
 	mux.HandleFunc("GET /groups", s.groups)
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'")
+		http.ServeFileFS(w, r, web, "web/index.html")
+	})
+	mux.Handle("GET /web/{file}", http.FileServerFS(web))
 	return s.logRequests(mux)
 }
 
